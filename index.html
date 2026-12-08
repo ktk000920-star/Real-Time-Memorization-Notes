@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인터랙티브 암기장</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --radius: 14px;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    /* 헤더 */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .title-area h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+    .stats {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .stats span { font-weight: 600; color: var(--text); }
+    .stats .wrong-count { color: var(--danger); }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 버튼 공통 */
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: #f1f5f9; }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    button.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    button.danger { color: var(--danger); }
+    button.danger:hover { background: #fef2f2; border-color: #fecaca; }
+
+    /* 빠른 추가 폼 */
+    .add-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .add-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .add-grid {
+      display: grid;
+      grid-template-columns: 140px 1fr 1fr auto;
+      gap: 10px;
+      align-items: start;
+    }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { resize: vertical; min-height: 44px; max-height: 160px; }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* 필터 & 컨트롤 바 */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .toolbar select { width: auto; min-width: 120px; }
+    .toolbar input[type="search"] { width: 200px; }
+
+    /* 학습 모드 카드 */
+    .study-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .flashcard {
+      width: 100%;
+      min-height: 280px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .flashcard:hover { border-color: #cbd5e1; }
+    .flashcard.flipped { background: #f8fafc; border-color: #bfdbfe; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .badge.known { background: #dcfce7; color: #166534; }
+    .badge.confused { background: #fef3c7; color: #92400e; }
+    .badge.wrong { background: #fee2e2; color: #991b1b; }
+
+    .card-body {
+      margin: 24px 0;
+      font-size: 1.35rem;
+      font-weight: 600;
+      text-align: center;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .flashcard.flipped .card-body {
+      font-size: 1.15rem;
+      font-weight: 500;
+      color: #0f172a;
+    }
+    .card-hint {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .study-controls {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .rating-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-known { border-color: #86efac; color: var(--success); }
+    .btn-known:hover { background: #f0fdf4; }
+    .btn-confused { border-color: #fcd34d; color: var(--warning); }
+    .btn-confused:hover { background: #fffbeb; }
+    .btn-wrong { border-color: #fca5a5; color: var(--danger); }
+    .btn-wrong:hover { background: #fef2f2; }
+
+    /* 목록/편집 모드 */
+    .list-grid {
+      display: grid;
+      gap: 12px;
+    }
+    .list-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .list-content { flex: 1; min-width: 0; }
+    .list-meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .list-q {
+      font-weight: 600;
+      font-size: 1.02rem;
+      margin-bottom: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .list-a {
+      color: var(--muted);
+      font-size: 0.94rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .list-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 500px;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.18);
+    }
+    .modal h2 { font-size: 1.15rem; margin-bottom: 14px; }
+    .modal-field { margin-bottom: 12px; }
+    .modal-field label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    @media (max-width: 720px) {
+      .add-grid { grid-template-columns: 1fr; }
+      .toolbar input[type="search"] { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 헤더 -->
+    <header>
+      <div class="title-area">
+        <h1>인터랙티브 암기장</h1>
+        <div class="stats" id="statsText">전체 0개</div>
+      </div>
+      <div class="header-actions">
+        <button id="exportBtn" title="현재 카드를 JSON 파일로 저장">JSON 백업</button>
+        <button id="importBtn" title="JSON 파일에서 카드 불러오기">JSON 복원</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" />
+      </div>
+    </header>
+
+    <!-- 실시간 카드 추가 -->
+    <section class="add-box">
+      <div class="add-box-header">
+        <span>새 암기 카드 추가</span>
+        <span style="font-size:0.8rem; color:var(--muted); font-weight:400;">단축키: Ctrl/Cmd + Enter 등록</span>
+      </div>
+      <div class="add-grid">
+        <input type="text" id="newTag" placeholder="태그 (예: 네트워크)" />
+        <textarea id="newQuestion" rows="1" placeholder="질문 (앞면)"></textarea>
+        <textarea id="newAnswer" rows="1" placeholder="답변 (뒷면)"></textarea>
+        <button class="primary" id="addCardBtn">추가</button>
+      </div>
+    </section>
+
+    <!-- 필터 & 모드 전환 바 -->
+    <section class="toolbar">
+      <div class="toolbar-left">
+        <select id="tagFilter">
+          <option value="ALL">전체 태그</option>
+        </select>
+        <input type="search" id="searchInput" placeholder="질문·답변 검색..." />
+        <button id="wrongOnlyBtn">오답·헷갈림만</button>
+        <button id="shuffleBtn">셔플</button>
+        <button id="resetStatusBtn" title="필터된 카드의 학습 상태 초기화">상태 리셋</button>
+      </div>
+      <div class="toolbar-right">
+        <button id="studyModeBtn" class="active">학습 모드</button>
+        <button id="listModeBtn">목록/편집 모드</button>
+      </div>
+    </section>
+
+    <!-- 메인 영역 -->
+    <main id="mainContent"></main>
+  </div>
+
+  <!-- 수정 모달 -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal">
+      <h2>카드 수정</h2>
+      <div class="modal-field">
+        <label>태그</label>
+        <input type="text" id="editTag" />
+      </div>
+      <div class="modal-field">
+        <label>질문 (앞면)</label>
+        <textarea id="editQuestion" rows="3"></textarea>
+      </div>
+      <div class="modal-field">
+        <label>답변 (뒷면)</label>
+        <textarea id="editAnswer" rows="4"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button id="cancelEditBtn">취소</button>
+        <button class="primary" id="saveEditBtn">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "interactive_flashcards_v1";
+
+    // GitHub에 코드를 올릴 때 기본으로 포함하고 싶은 카드가 있다면 아래 배열에 추가하세요.
+    const DEFAULT_CARDS = [
+      {
+        id: "sample-1",
+        tag: "예시",
+        question: "카드를 클릭하거나 Space 키를 누르면 어떻게 되나요?",
+        answer: "뒷면(정답)이 표시되며, 1·2·3 키로 암기 상태를 바로 체크할 수 있습니다.",
+        status: "unseen",
+        updatedAt: new Date().toISOString()
+      }
+    ];
+
+    let cards = loadCards();
+    let mode = "study"; // 'study' | 'list'
+    let currentIndex = 0;
+    let isFlipped = false;
+    let wrongOnly = false;
+    let editingCardId = null;
+
+    // DOM 요소
+    const statsText = document.getElementById("statsText");
+    const newTag = document.getElementById("newTag");
+    const newQuestion = document.getElementById("newQuestion");
+    const newAnswer = document.getElementById("newAnswer");
+    const addCardBtn = document.getElementById("addCardBtn");
+    const tagFilter = document.getElementById("tagFilter");
+    const searchInput = document.getElementById("searchInput");
+    const wrongOnlyBtn = document.getElementById("wrongOnlyBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const resetStatusBtn = document.getElementById("resetStatusBtn");
+    const studyModeBtn = document.getElementById("studyModeBtn");
+    const listModeBtn = document.getElementById("listModeBtn");
+    const mainContent = document.getElementById("mainContent");
+
+    // 모달 요소
+    const editModal = document.getElementById("editModal");
+    const editTag = document.getElementById("editTag");
+    const editQuestion = document.getElementById("editQuestion");
+    const editAnswer = document.getElementById("editAnswer");
+
+    function loadCards() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.error("저장 데이터 로드 실패:", e);
+      }
+      return [...DEFAULT_CARDS];
+    }
+
+    function saveCards() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+      updateStats();
+      updateTagOptions();
+    }
+
+    function updateStats() {
+      const total = cards.length;
+      const known = cards.filter(c => c.status === "known").length;
+      const review = cards.filter(c => c.status === "confused" || c.status === "wrong").length;
+      statsText.innerHTML = `전체 <span>${total}</span>개 · 암기 완료 <span>${known}</span>개 · 복습 필요 <span class="wrong-count">${review}</span>개`;
+    }
+
+    function updateTagOptions() {
+      const currentVal = tagFilter.value;
+      const tags = [...new Set(cards.map(c => c.tag.trim()).filter(Boolean))];
+      tagFilter.innerHTML = `<option value="ALL">전체 태그</option>` +
+        tags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+      if (tags.includes(currentVal)) {
+        tagFilter.value = currentVal;
+      } else {
+        tagFilter.value = "ALL";
+      }
+    }
+
+    function getFilteredCards() {
+      const selectedTag = tagFilter.value;
+      const keyword = searchInput.value.trim().toLowerCase();
+
+      return cards.filter(card => {
+        const matchTag = selectedTag === "ALL" || card.tag === selectedTag;
+        const matchWrong = !wrongOnly || (card.status === "wrong" || card.status === "confused");
+        const matchKeyword = !keyword ||
+          card.question.toLowerCase().includes(keyword) ||
+          card.answer.toLowerCase().includes(keyword) ||
+          card.tag.toLowerCase().includes(keyword);
+        return matchTag && matchWrong && matchKeyword;
+      });
+    }
+
+    // 카드 추가
+    function addCard() {
+      const q = newQuestion.value.trim();
+      const a = newAnswer.value.trim();
+      const tag = newTag.value.trim() || "일반";
+
+      if (!q || !a) {
+        alert("질문과 답변을 모두 입력해주세요.");
+        return;
+      }
+
+      const newCard = {
+        id: "card-" + Date.now(),
+        tag,
+        question: q,
+        answer: a,
+        status: "unseen",
+        updatedAt: new Date().toISOString()
+      };
+
+      cards.unshift(newCard);
+      saveCards();
+
+      newQuestion.value = "";
+      newAnswer.value = "";
+      newQuestion.focus();
+
+      currentIndex = 0;
+      isFlipped = false;
+      render();
+    }
+
+    // 카드 삭제
+    function deleteCard(id) {
+      if (!confirm("이 카드를 삭제할까요?")) return;
+      cards = cards.filter(c => c.id !== id);
+      saveCards();
+      render();
+    }
+
+    // 카드 수정 모달 열기
+    function openEditModal(id) {
+      const card = cards.find(c => c.id === id);
+      if (!card) return;
+      editingCardId = id;
+      editTag.value = card.tag;
+      editQuestion.value = card.question;
+      editAnswer.value = card.answer;
+      editModal.classList.add("open");
+    }
+
+    function closeEditModal() {
+      editingCardId = null;
+      editModal.classList.remove("open");
+    }
+
+    function saveEditedCard() {
+      const card = cards.find(c => c.id === editingCardId);
+      if (!card) return;
+      const q = editQuestion.value.trim();
+      const a = editAnswer.value.trim();
+      if (!q || !a) {
+        alert("질문과 답변을 모두 입력해주세요.");
+        return;
+      }
+      card.tag = editTag.value.trim() || "일반";
+      card.question = q;
+      card.answer = a;
+      card.updatedAt = new Date().toISOString();
+      saveCards();
+      closeEditModal();
+      render();
+    }
+
+    // 학습 상태 업데이트
+    function setCardStatus(id, status) {
+      const card = cards.find(c => c.id === id);
+      if (!card) return;
+      card.status = status;
+      card.updatedAt = new Date().toISOString();
+      saveCards();
+
+      const filtered = getFilteredCards();
+      if (filtered.length > 0) {
+        currentIndex = (currentIndex + 1) % filtered.length;
+      } else {
+        currentIndex = 0;
+      }
+      isFlipped = false;
+      render();
+    }
+
+    function statusLabel(status) {
+      switch (status) {
+        case "known": return `<span class="badge known">알고 있음</span>`;
+        case "confused": return `<span class="badge confused">헷갈림</span>`;
+        case "wrong": return `<span class="badge wrong">모름</span>`;
+        default: return `<span class="badge">미학습</span>`;
+      }
+    }
+
+    // 화면 렌더링
+    function render() {
+      const filtered = getFilteredCards();
+      if (currentIndex >= filtered.length) currentIndex = Math.max(0, filtered.length - 1);
+
+      if (mode === "study") {
+        renderStudyMode(filtered);
+      } else {
+        renderListMode(filtered);
+      }
+    }
+
+    function renderStudyMode(filtered) {
+      if (filtered.length === 0) {
+        mainContent.innerHTML = `<div class="empty-state">표시할 카드가 없습니다. 위에서 새 카드를 추가하거나 필터를 해제해보세요.</div>`;
+        return;
+      }
+
+      const card = filtered[currentIndex];
+      mainContent.innerHTML = `
+        <div class="study-wrapper">
+          <div class="flashcard ${isFlipped ? "flipped" : ""}" id="flashcardBox">
+            <div class="card-top">
+              <div>
+                <span class="badge">${escapeHtml(card.tag)}</span>
+                ${statusLabel(card.status)}
+              </div>
+              <div>${currentIndex + 1} / ${filtered.length}</div>
+            </div>
+            <div class="card-body">${escapeHtml(isFlipped ? card.answer : card.question)}</div>
+            <div class="card-hint">${isFlipped ? "뒷면 (답변) · 클릭하거나 Space로 질문 보기" : "앞면 (질문) · 클릭하거나 Space로 정답 확인"}</div>
+          </div>
+
+          <div class="study-controls">
+            <div style="display:flex; gap:8px;">
+              <button id="prevCardBtn">← 이전</button>
+              <button id="nextCardBtn">다음 →</button>
+            </div>
+
+            <div class="rating-btns">
+              <button class="btn-known" onclick="setCardStatus('${card.id}', 'known')">1. 알고 있음</button>
+              <button class="btn-confused" onclick="setCardStatus('${card.id}', 'confused')">2. 헷갈림</button>
+              <button class="btn-wrong" onclick="setCardStatus('${card.id}', 'wrong')">3. 모름</button>
+            </div>
+
+            <div style="display:flex; gap:8px;">
+              <button onclick="openEditModal('${card.id}')">수정</button>
+              <button class="danger" onclick="deleteCard('${card.id}')">삭제</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("flashcardBox").addEventListener("click", () => {
+        isFlipped = !isFlipped;
+        render();
+      });
+      document.getElementById("prevCardBtn").addEventListener("click", () => {
+        currentIndex = (currentIndex - 1 + filtered.length) % filtered.length;
+        isFlipped = false;
+        render();
+      });
+      document.getElementById("nextCardBtn").addEventListener("click", () => {
+        currentIndex = (currentIndex + 1) % filtered.length;
+        isFlipped = false;
+        render();
+      });
+    }
+
+    function renderListMode(filtered) {
+      if (filtered.length === 0) {
+        mainContent.innerHTML = `<div class="empty-state">조건에 맞는 카드가 없습니다.</div>`;
+        return;
+      }
+
+      mainContent.innerHTML = `
+        <div class="list-grid">
+          ${filtered.map(card => `
+            <div class="list-item">
+              <div class="list-content">
+                <div class="list-meta">
+                  <span class="badge">${escapeHtml(card.tag)}</span>
+                  ${statusLabel(card.status)}
+                </div>
+                <div class="list-q">Q. ${escapeHtml(card.question)}</div>
+                <div class="list-a">A. ${escapeHtml(card.answer)}</div>
+              </div>
+              <div class="list-actions">
+                <button onclick="openEditModal('${card.id}')">수정</button>
+                <button class="danger" onclick="deleteCard('${card.id}')">삭제</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // 이벤트 바인딩
+    addCardBtn.addEventListener("click", addCard);
+    [newTag, newQuestion, newAnswer].forEach(el => {
+      el.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          addCard();
+        }
+      });
+    });
+
+    tagFilter.addEventListener("change", () => { currentIndex = 0; isFlipped = false; render(); });
+    searchInput.addEventListener("input", () => { currentIndex = 0; isFlipped = false; render(); });
+
+    wrongOnlyBtn.addEventListener("click", () => {
+      wrongOnly = !wrongOnly;
+      wrongOnlyBtn.classList.toggle("active", wrongOnly);
+      currentIndex = 0;
+      isFlipped = false;
+      render();
+    });
+
+    shuffleBtn.addEventListener("click", () => {
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      saveCards();
+      currentIndex = 0;
+      isFlipped = false;
+      render();
+    });
+
+    resetStatusBtn.addEventListener("click", () => {
+      const filtered = getFilteredCards();
+      if (filtered.length === 0) return;
+      if (!confirm(`현재 필터된 ${filtered.length}개 카드의 암기 상태를 모두 '미학습'으로 초기화할까요?`)) return;
+      const targetIds = new Set(filtered.map(c => c.id));
+      cards.forEach(c => {
+        if (targetIds.has(c.id)) c.status = "unseen";
+      });
+      saveCards();
+      isFlipped = false;
+      render();
+    });
+
+    studyModeBtn.addEventListener("click", () => {
+      mode = "study";
+      studyModeBtn.classList.add("active");
+      listModeBtn.classList.remove("active");
+      render();
+    });
+
+    listModeBtn.addEventListener("click", () => {
+      mode = "list";
+      listModeBtn.classList.add("active");
+      studyModeBtn.classList.remove("active");
+      render();
+    });
+
+    document.getElementById("cancelEditBtn").addEventListener("click", closeEditModal);
+    document.getElementById("saveEditBtn").addEventListener("click", saveEditedCard);
+    editModal.addEventListener("click", (e) => {
+      if (e.target === editModal) closeEditModal();
+    });
+
+    // JSON 백업 및 복원
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const dataStr = JSON.stringify(cards, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const date = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `flashcards-backup-${date}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const importFile = document.getElementById("importFile");
+    document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const imported = JSON.parse(event.target.result);
+          if (!Array.isArray(imported)) throw new Error("올바른 배열 형식이 아닙니다.");
+          cards = imported;
+          saveCards();
+          currentIndex = 0;
+          isFlipped = false;
+          render();
+          alert(`총 ${cards.length}개의 카드를 복원했습니다.`);
+        } catch (err) {
+          alert("JSON 파일을 불러오는 중 오류가 발생했습니다: " + err.message);
+        }
+        importFile.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    // 학습 모드 키보드 단축키
+    document.addEventListener("keydown", (e) => {
+      if (editModal.classList.contains("open")) return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      if (mode !== "study") return;
+
+      const filtered = getFilteredCards();
+      if (filtered.length === 0) return;
+      const currentCard = filtered[currentIndex];
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        isFlipped = !isFlipped;
+        render();
+      } else if (e.key === "ArrowRight") {
+        currentIndex = (currentIndex + 1) % filtered.length;
+        isFlipped = false;
+        render();
+      } else if (e.key === "ArrowLeft") {
+        currentIndex = (currentIndex - 1 + filtered.length) % filtered.length;
+        isFlipped = false;
+        render();
+      } else if (e.key === "1") {
+        setCardStatus(currentCard.id, "known");
+      } else if (e.key === "2") {
+        setCardStatus(currentCard.id, "confused");
+      } else if (e.key === "3") {
+        setCardStatus(currentCard.id, "wrong");
+      }
+    });
+
+    // 초기화 실행
+    updateStats();
+    updateTagOptions();
+    render();
+  </script>
+</body>
+</html>
