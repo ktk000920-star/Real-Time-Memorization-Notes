@@ -112,6 +112,26 @@
       gap: 10px;
       align-items: start;
     }
+    .add-options {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .checkbox-label input[type="checkbox"] {
+      width: auto;
+      cursor: pointer;
+    }
+
     input, textarea, select {
       width: 100%;
       border: 1px solid var(--border);
@@ -194,17 +214,24 @@
     .card-body {
       margin: 24px 0;
       font-size: 1.35rem;
-      font-weight: 600;
+      font-weight: 500;
       text-align: center;
       white-space: pre-wrap;
       word-break: break-word;
     }
     .flashcard.flipped .card-body {
       font-size: 1.15rem;
-      font-weight: 500;
+      font-weight: 400;
       color: #0f172a;
       text-align: left;
     }
+    .card-body.bold-text,
+    .flashcard.flipped .card-body.bold-text,
+    .list-q.bold-text,
+    .list-a.bold-text {
+      font-weight: 700;
+    }
+
     .card-hint {
       text-align: center;
       font-size: 0.82rem;
@@ -251,7 +278,7 @@
       margin-bottom: 6px;
     }
     .list-q {
-      font-weight: 600;
+      font-weight: 500;
       font-size: 1.02rem;
       margin-bottom: 6px;
       white-space: pre-wrap;
@@ -260,6 +287,7 @@
     .list-a {
       color: var(--muted);
       font-size: 0.94rem;
+      font-weight: 400;
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -292,6 +320,12 @@
     .modal h2 { font-size: 1.15rem; margin-bottom: 14px; }
     .modal-field { margin-bottom: 12px; }
     .modal-field label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    .modal-checkboxes {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
     .empty-state {
@@ -336,6 +370,14 @@
         <textarea id="newAnswer" rows="1" placeholder="답변 (뒷면)"></textarea>
         <button class="primary" id="addCardBtn">추가</button>
       </div>
+      <div class="add-options">
+        <label class="checkbox-label">
+          <input type="checkbox" id="newBoldQuestion" /> 질문 글자 굵게
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" id="newBoldAnswer" /> 답변 글자 굵게
+        </label>
+      </div>
     </section>
 
     <!-- 필터 & 모드 전환 바 -->
@@ -375,6 +417,14 @@
         <label>답변 (뒷면)</label>
         <textarea id="editAnswer" rows="4"></textarea>
       </div>
+      <div class="modal-checkboxes">
+        <label class="checkbox-label">
+          <input type="checkbox" id="editBoldQuestion" /> 질문 글자 굵게
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" id="editBoldAnswer" /> 답변 글자 굵게
+        </label>
+      </div>
       <div class="modal-actions">
         <button id="cancelEditBtn">취소</button>
         <button class="primary" id="saveEditBtn">저장</button>
@@ -391,7 +441,9 @@
         id: "sample-1",
         tag: "예시",
         question: "카드를 클릭하거나 Space 키를 누르면 어떻게 되나요?",
-        answer: "뒷면(정답)이 표시되며, 1·2·3 키로 암기 상태를 바로 체크할 수 있습니다.",
+        answer: "뒷면(정답)이 왼쪽 정렬로 표시되며, 1·2·3 키로 암기 상태를 바로 체크할 수 있습니다.",
+        boldQuestion: true,
+        boldAnswer: false,
         status: "unseen",
         updatedAt: new Date().toISOString()
       }
@@ -409,6 +461,8 @@
     const newTag = document.getElementById("newTag");
     const newQuestion = document.getElementById("newQuestion");
     const newAnswer = document.getElementById("newAnswer");
+    const newBoldQuestion = document.getElementById("newBoldQuestion");
+    const newBoldAnswer = document.getElementById("newBoldAnswer");
     const addCardBtn = document.getElementById("addCardBtn");
     const tagFilter = document.getElementById("tagFilter");
     const searchInput = document.getElementById("searchInput");
@@ -424,6 +478,8 @@
     const editTag = document.getElementById("editTag");
     const editQuestion = document.getElementById("editQuestion");
     const editAnswer = document.getElementById("editAnswer");
+    const editBoldQuestion = document.getElementById("editBoldQuestion");
+    const editBoldAnswer = document.getElementById("editBoldAnswer");
 
     function loadCards() {
       try {
@@ -491,6 +547,8 @@
         tag,
         question: q,
         answer: a,
+        boldQuestion: newBoldQuestion.checked,
+        boldAnswer: newBoldAnswer.checked,
         status: "unseen",
         updatedAt: new Date().toISOString()
       };
@@ -500,6 +558,8 @@
 
       newQuestion.value = "";
       newAnswer.value = "";
+      newBoldQuestion.checked = false;
+      newBoldAnswer.checked = false;
       newQuestion.focus();
 
       currentIndex = 0;
@@ -523,6 +583,8 @@
       editTag.value = card.tag;
       editQuestion.value = card.question;
       editAnswer.value = card.answer;
+      editBoldQuestion.checked = Boolean(card.boldQuestion);
+      editBoldAnswer.checked = Boolean(card.boldAnswer);
       editModal.classList.add("open");
     }
 
@@ -543,6 +605,8 @@
       card.tag = editTag.value.trim() || "일반";
       card.question = q;
       card.answer = a;
+      card.boldQuestion = editBoldQuestion.checked;
+      card.boldAnswer = editBoldAnswer.checked;
       card.updatedAt = new Date().toISOString();
       saveCards();
       closeEditModal();
@@ -595,6 +659,8 @@
       }
 
       const card = filtered[currentIndex];
+      const isBoldSide = isFlipped ? Boolean(card.boldAnswer) : Boolean(card.boldQuestion);
+
       mainContent.innerHTML = `
         <div class="study-wrapper">
           <div class="flashcard ${isFlipped ? "flipped" : ""}" id="flashcardBox">
@@ -605,7 +671,7 @@
               </div>
               <div>${currentIndex + 1} / ${filtered.length}</div>
             </div>
-            <div class="card-body">${escapeHtml(isFlipped ? card.answer : card.question)}</div>
+            <div class="card-body ${isBoldSide ? "bold-text" : ""}">${escapeHtml(isFlipped ? card.answer : card.question)}</div>
             <div class="card-hint">${isFlipped ? "뒷면 (답변) · 클릭하거나 Space로 질문 보기" : "앞면 (질문) · 클릭하거나 Space로 정답 확인"}</div>
           </div>
 
@@ -660,8 +726,8 @@
                   <span class="badge">${escapeHtml(card.tag)}</span>
                   ${statusLabel(card.status)}
                 </div>
-                <div class="list-q">Q. ${escapeHtml(card.question)}</div>
-                <div class="list-a">A. ${escapeHtml(card.answer)}</div>
+                <div class="list-q ${card.boldQuestion ? "bold-text" : ""}">Q. ${escapeHtml(card.question)}</div>
+                <div class="list-a ${card.boldAnswer ? "bold-text" : ""}">A. ${escapeHtml(card.answer)}</div>
               </div>
               <div class="list-actions">
                 <button onclick="openEditModal('${card.id}')">수정</button>
